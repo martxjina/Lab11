@@ -5,6 +5,27 @@ from database.dao import DAO
 class Model:
     def __init__(self):
         self.G = nx.Graph()
+        self.lista_stazioni = None
+        self.dizionario_stazioni = {}
+        self.lista_tratte = None
+        self.dizionario_tratte = {}
+
+    def get_stazioni(self):
+        if self.lista_stazioni is None:
+            dao = DAO()
+            self.lista_stazioni = dao.read_all_stazioni()
+        for stazione in self.lista_stazioni:
+            self.dizionario_stazioni[stazione.id] = stazione
+        return self.lista_stazioni
+
+    def get_tratte(self):
+        if self.lista_tratte is None:
+            dao = DAO()
+            self.lista_tratte = dao.read_all_tratte()
+        for tratta in self.lista_tratte:
+            self.dizionario_tratte[tratta.id] = tratta
+        return self.lista_tratte
+
 
     def build_graph(self, year: int):
         """
@@ -14,6 +35,15 @@ class Model:
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
         # TODO
+        self.G.clear()
+        stazioni = self.get_stazioni()
+        for stazione in stazioni:
+            self.G.add_node(stazione)
+        collegamenti = self.get_tratte()
+        for collegamento in collegamenti:
+            if collegamento['anno'] <= year:
+
+        return
 
     def get_nodes(self):
         """
