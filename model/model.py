@@ -1,30 +1,16 @@
 import networkx as nx
+from networkx.algorithms.components import number_connected_components
+
 from database.dao import DAO
 
 
 class Model:
     def __init__(self):
         self.G = nx.Graph()
-        self.lista_stazioni = None
+        self.lista_stazioni = []
         self.dizionario_stazioni = {}
         self.lista_tratte = None
         self.dizionario_tratte = {}
-
-    def get_stazioni(self):
-        if self.lista_stazioni is None:
-            dao = DAO()
-            self.lista_stazioni = dao.read_all_stazioni()
-        for stazione in self.lista_stazioni:
-            self.dizionario_stazioni[stazione.id] = stazione
-        return self.lista_stazioni
-
-    def get_tratte(self):
-        if self.lista_tratte is None:
-            dao = DAO()
-            self.lista_tratte = dao.read_all_tratte()
-        for tratta in self.lista_tratte:
-            self.dizionario_tratte[tratta.id] = tratta
-        return self.lista_tratte
 
 
     def build_graph(self, year: int):
@@ -36,14 +22,29 @@ class Model:
         """
         # TODO
         self.G.clear()
-        stazioni = self.get_stazioni()
-        for stazione in stazioni:
-            self.G.add_node(stazione)
-        collegamenti = self.get_tratte()
-        for collegamento in collegamenti:
-            if collegamento['anno'] <= year:
+        if len(self.lista_stazioni) != 0:
+            pass
+        else:
+            self.lista_stazioni = DAO.read_all_stazioni()
+            for s in self.lista_stazioni:
+                self.dizionario_stazioni[s.id] = s
 
-        return
+        tratte = DAO.read_tratte(year)
+        print("Totale tratte dal DB: ", len(tratte))
+        print("Totale stazioni caricate: ", len(self.lista_stazioni))
+
+        tratte_filtrate = [t for t in tratte if int(t.anno) <= year]
+        print(f"Tratte con anno <= {year}: ", len(tratte_filtrate))
+
+        for t in tratte_filtrate:
+            s1 = self.dizionario_stazioni.get(t.id_stazione1)
+            s2 = self.dizionario_stazioni.get(t.id_stazione2)
+            if s1 is not None and s2 is not None:
+                self.G.add_edge(s1, s2)
+            else:
+                print("Stazioni mancate per tratta: ", t.id_stazione1, t.id_stazione2)
+
+        return self.G
 
     def get_nodes(self):
         """
@@ -51,6 +52,7 @@ class Model:
         :return: lista delle stazioni presenti nel grafo.
         """
         # TODO
+        return list(self.G.nodes)
 
     def get_num_neighbors(self, node):
         """
@@ -59,6 +61,7 @@ class Model:
         :return: numero di vicini diretti del nodo indicato
         """
         # TODO
+        return len(list(self.G.neighbors(node)))
 
     def get_num_connected_components(self):
         """
@@ -66,6 +69,7 @@ class Model:
         :return: numero di componenti connesse
         """
         # TODO
+        return number_connected_components(self.G)
 
     def get_reachable(self, start):
         """
