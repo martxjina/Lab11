@@ -22,27 +22,29 @@ class Model:
         """
         # TODO
         self.G.clear()
-        if len(self.lista_stazioni) != 0:
-            pass
-        else:
+        if not self.lista_stazioni:
             self.lista_stazioni = DAO.read_all_stazioni()
             for s in self.lista_stazioni:
                 self.dizionario_stazioni[s.id] = s
 
         tratte = DAO.read_tratte(year)
-        print("Totale tratte dal DB: ", len(tratte))
-        print("Totale stazioni caricate: ", len(self.lista_stazioni))
 
-        tratte_filtrate = [t for t in tratte if int(t.anno) <= year]
-        print(f"Tratte con anno <= {year}: ", len(tratte_filtrate))
+        stazioni_attive = set()
+        archi_da_aggiungere = []
 
-        for t in tratte_filtrate:
+        for t in tratte:
             s1 = self.dizionario_stazioni.get(t.id_stazione1)
             s2 = self.dizionario_stazioni.get(t.id_stazione2)
             if s1 is not None and s2 is not None:
-                self.G.add_edge(s1, s2)
-            else:
-                print("Stazioni mancate per tratta: ", t.id_stazione1, t.id_stazione2)
+                stazioni_attive.add(s1)
+                stazioni_attive.add(s2)
+                archi_da_aggiungere.append((s1, s2))
+
+        for s in sorted(stazioni_attive, key=lambda x: x.id):
+            self.G.add_node(s)
+
+        for s1, s2 in archi_da_aggiungere:
+            self.G.add_edge(s1, s2)
 
         return self.G
 
